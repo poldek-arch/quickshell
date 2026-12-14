@@ -1,0 +1,15 @@
+# Quickshell / QML tooling
+.qmlls.ini
+*.qmlc
+*.jsc
+
+# local backups and editor files
+*.bak
+*~
+.vscode/
+.idea/
+
+# runtime data (never commit)
+*.qslog
+location.json
+weather.json
