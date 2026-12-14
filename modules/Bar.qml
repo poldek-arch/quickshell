@@ -9,10 +9,13 @@ PanelWindow {
 
     property var monitorTags: []
 
-    // exposed so islands can line up under their capsule
-    readonly property real mediaLeft: media.x
-    readonly property real clockCenter: clock.x + clock.width / 2
-    property alias bell: bellCapsule
+    // capsule geometry (screen px): each island grows out of its capsule
+    readonly property real mediaX: media.x
+    readonly property real mediaWidth: media.width
+    readonly property real clockX: clock.x
+    readonly property real clockWidth: clock.width
+    readonly property real bellX: bellCapsule.x
+    readonly property real bellWidth: bellCapsule.width
 
     exclusiveZone: 30
     anchors { top: true; left: true; right: true }

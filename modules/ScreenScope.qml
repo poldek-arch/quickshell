@@ -40,24 +40,31 @@ Scope {
 
     MediaIsland {
         screen: scope.modelData
-        anchorX: bar.mediaLeft
+        originX: bar.mediaX
+        originWidth: bar.mediaWidth
         open: Ui.isOpen("media", scope.name)
     }
 
     CalendarIsland {
         screen: scope.modelData
-        anchorX: bar.clockCenter
+        originX: bar.clockX
+        originWidth: bar.clockWidth
         open: Ui.isOpen("calendar", scope.name)
     }
 
     NotificationIsland {
         screen: scope.modelData
+        originX: bar.bellX
+        originWidth: bar.bellWidth
         open: Ui.isOpen("notifications", scope.name)
     }
 
+    // Toasts appear on one monitor only (Config.toastMonitor, default: the first).
     Toast {
         screen: scope.modelData
         screenName: scope.name
-        open: Ui.toastOpen && Ui.island !== "notifications"
+        originX: bar.bellX
+        originWidth: bar.bellWidth
+        open: Ui.toastOpen && Ui.island !== "notifications" && Ui.toastScreen === scope.name
     }
 }

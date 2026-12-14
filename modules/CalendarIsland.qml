@@ -4,12 +4,20 @@ import qs.services
 import qs.components
 
 // Date, month grid and weather in one island, separated by hairlines.
+// The weather sits under the month and shares its grid width, rhythm and type.
 Island {
     id: isl
 
     readonly property int pad: Theme.islandPad
     readonly property real cellW: 40
+    readonly property real colW: cellW * 7
     readonly property var loc: Qt.locale(Config.locale)
+    readonly property int dateH: 48
+    readonly property int monthH: 28
+    readonly property int weekdaysH: 16
+    readonly property int gridH: 6 * 32
+    readonly property int weatherH: 132
+    readonly property int gapH: 12
 
     property date viewDate: new Date()
     property date pendingDate: viewDate
@@ -17,8 +25,9 @@ Island {
     property real now: Date.now()
 
     align: "center"
-    islandWidth: cellW * 7 + pad * 2
-    islandHeight: col.implicitHeight + pad * 2
+    islandWidth: colW + pad * 2
+    // date | rule | month, weekdays, grid | rule | weather, with column gaps between
+    islandHeight: pad * 2 + dateH + 1 + monthH + weekdaysH + gridH + 1 + weatherH + gapH * 6
 
     onOpenChanged: if (open) { viewDate = new Date(); now = Date.now() }
 
@@ -58,73 +67,83 @@ Island {
         onTriggered: isl.now = Date.now()
     }
 
-    Column {
-        id: col
+    // ================= date =================
+    Reveal {
         x: isl.pad
         y: isl.pad
-        width: isl.cellW * 7
-        spacing: 12
+        width: isl.colW
+        height: isl.dateH
+        progress: isl.progress
+        stage: 0
 
-        // ---------- date ----------
-        Item {
-            width: parent.width
-            height: 48
-
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-
-                Text {
-                    text: isl.loc.dayName(Time.date.getDay(), Locale.LongFormat)
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 20
-                    font.weight: Font.Medium
-                }
-                Text {
-                    text: Time.date.getDate() + " "
-                          + isl.loc.monthName(Time.date.getMonth(), Locale.LongFormat)
-                          + " " + Time.date.getFullYear()
-                    color: Theme.textDim
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontBase
-                }
-            }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
 
             Text {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: Time.hhmm
+                text: isl.loc.dayName(Time.date.getDay(), Locale.LongFormat)
                 color: Theme.text
-                font.family: Theme.mono
-                font.pixelSize: 24
+                font.family: Theme.font
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+            Text {
+                text: Time.date.getDate() + " "
+                      + isl.loc.monthName(Time.date.getMonth(), Locale.LongFormat)
+                      + " " + Time.date.getFullYear()
+                color: Theme.textDim
+                font.family: Theme.font
+                font.pixelSize: Theme.fontBase
             }
         }
 
-        Rectangle { width: parent.width; height: 1; color: Theme.border }
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: Time.hhmm
+            color: Theme.text
+            font.family: Theme.mono
+            font.pixelSize: 24
+        }
+    }
 
-        // ---------- month ----------
-        Item {
-            width: parent.width
-            height: 28
+    Reveal {
+        x: isl.pad
+        y: isl.pad + isl.dateH + isl.gapH
+        width: isl.colW
+        height: 1
+        progress: isl.progress
+        stage: 0
+        Rectangle { anchors.fill: parent; color: Theme.border }
+    }
 
-            FadeText {
-                anchors.verticalCenter: parent.verticalCenter
-                source: isl.loc.monthName(isl.viewDate.getMonth(), Locale.LongFormat)
-                        + " " + isl.viewDate.getFullYear()
-                font.pixelSize: Theme.fontLarge
-                font.weight: Font.Medium
-            }
+    // ================= month =================
+    Reveal {
+        id: month
+        x: isl.pad
+        y: isl.pad + isl.dateH + isl.gapH * 2 + 1
+        width: isl.colW
+        height: isl.monthH + isl.weekdaysH + isl.gridH + isl.gapH * 2
+        progress: isl.progress
+        stage: 1
 
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                IconButton { glyph: Icons.chevronLeft; onClicked: isl.go(-1) }
-                IconButton { glyph: Icons.chevronRight; onClicked: isl.go(1) }
-            }
+        FadeText {
+            y: (isl.monthH - height) / 2
+            source: isl.loc.monthName(isl.viewDate.getMonth(), Locale.LongFormat)
+                    + " " + isl.viewDate.getFullYear()
+            font.pixelSize: Theme.fontLarge
+            font.weight: Font.Medium
         }
 
         Row {
+            anchors.right: parent.right
+            height: isl.monthH
+            IconButton { glyph: Icons.chevronLeft; anchors.verticalCenter: parent.verticalCenter; onClicked: isl.go(-1) }
+            IconButton { glyph: Icons.chevronRight; anchors.verticalCenter: parent.verticalCenter; onClicked: isl.go(1) }
+        }
+
+        Row {
+            y: isl.monthH + isl.gapH
             Repeater {
                 model: 7
                 Text {
@@ -141,8 +160,9 @@ Island {
 
         Item {
             id: gridWrap
+            y: isl.monthH + isl.gapH + isl.weekdaysH + isl.gapH
             width: parent.width
-            height: 6 * 32
+            height: isl.gridH
 
             property real slide: 0
             transform: Translate { x: gridWrap.slide }
@@ -184,139 +204,152 @@ Island {
                 }
             }
         }
+    }
 
-        Rectangle { width: parent.width; height: 1; color: Theme.border }
+    Reveal {
+        x: isl.pad
+        y: isl.pad + isl.dateH + isl.gapH * 2 + 1 + month.height + isl.gapH
+        width: isl.colW
+        height: 1
+        progress: isl.progress
+        stage: 1
+        Rectangle { anchors.fill: parent; color: Theme.border }
+    }
 
-        // ---------- weather ----------
+    // ================= weather =================
+    Reveal {
+        id: weather
+        x: isl.pad
+        y: isl.pad + isl.dateH + isl.gapH * 2 + 1 + month.height + isl.gapH * 2 + 1
+        width: isl.colW
+        height: isl.weatherH
+        progress: isl.progress
+        stage: 2
+
+        // header: where, and how fresh
+        Text {
+            text: Location.ready ? Location.name : "Weather"
+            color: Theme.textDim
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSmall
+            font.letterSpacing: 0.8
+            font.capitalization: Font.AllUppercase
+        }
+        Text {
+            anchors.right: parent.right
+            text: Weather.loading && Weather.hasData ? "Updating…"
+                : Weather.failed && Weather.hasData ? "Offline · " + Weather.ageText(isl.now)
+                : Weather.hasData ? Weather.ageText(isl.now) : ""
+            color: Weather.failed ? Theme.textDim : Theme.textFaint
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSmall
+        }
+
+        // no forecast yet: locating, loading, or a reason
+        Text {
+            anchors.centerIn: parent
+            width: parent.width - 24
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            visible: Weather.placeholder !== ""
+            text: Weather.placeholder
+            color: Theme.textDim
+            font.family: Theme.font
+            font.pixelSize: Theme.fontBase
+        }
+
         Item {
+            y: 24
             width: parent.width
-            height: 132
+            height: parent.height - 24
+            opacity: Weather.hasData ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.durBase } }
 
-            // header: location + data freshness
             Text {
-                text: Config.weatherName
-                color: Theme.textDim
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSmall
-                font.letterSpacing: 0.8
-                font.capitalization: Font.AllUppercase
+                x: 0
+                anchors.top: parent.top
+                text: Weather.hasData ? Icons.weather(Weather.data.code, Weather.data.isDay) : ""
+                color: Theme.text
+                font.family: Theme.mono
+                font.pixelSize: 34
             }
-            Text {
-                anchors.right: parent.right
-                text: Weather.loading && Weather.hasData ? "Updating…"
-                    : Weather.failed && Weather.hasData ? "Offline · " + Weather.ageText(isl.now)
-                    : Weather.hasData ? Weather.ageText(isl.now) : ""
-                color: Weather.failed ? Theme.textDim : Theme.textFaint
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSmall
-            }
+            Column {
+                x: 52
+                anchors.top: parent.top
+                anchors.topMargin: -2
+                spacing: 0
 
-            // no data yet
-            Text {
-                anchors.centerIn: parent
-                visible: !Weather.hasData
-                text: Weather.failed ? "Weather unavailable" : "Loading weather…"
-                color: Theme.textDim
-                font.family: Theme.font
-                font.pixelSize: Theme.fontBase
-            }
-
-            Item {
-                y: 24
-                width: parent.width
-                height: parent.height - 24
-                visible: Weather.hasData
-                opacity: Weather.hasData ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.durBase } }
-
-                // current conditions
                 Text {
-                    id: wIcon
-                    x: 0
-                    anchors.top: parent.top
-                    text: Weather.hasData ? Icons.weather(Weather.data.code, Weather.data.isDay) : ""
+                    text: Weather.hasData ? Weather.degrees(Weather.data.temp) : ""
                     color: Theme.text
-                    font.family: Theme.mono
-                    font.pixelSize: 34
+                    font.family: Theme.font
+                    font.pixelSize: 26
+                    font.weight: Font.Medium
                 }
-                Column {
-                    x: 52
-                    anchors.top: parent.top
-                    anchors.topMargin: -2
-                    spacing: 0
+                Text {
+                    text: Weather.hasData ? Weather.describe(Weather.data.code) : ""
+                    color: Theme.textDim
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontBase
+                }
+            }
+            Column {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: 2
+                spacing: 3
 
-                    Text {
-                        text: Weather.hasData ? Weather.degrees(Weather.data.temp) : ""
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 26
-                        font.weight: Font.Medium
-                    }
-                    Text {
-                        text: Weather.hasData ? Weather.describe(Weather.data.code) : ""
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontBase
-                    }
-                }
-                Column {
+                Text {
                     anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.topMargin: 2
-                    spacing: 3
-
-                    Text {
-                        anchors.right: parent.right
-                        text: Weather.hasData ? "Feels " + Weather.degrees(Weather.data.feels) : ""
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontBase
-                    }
-                    Text {
-                        anchors.right: parent.right
-                        text: Weather.hasData
-                              ? "H " + Weather.degrees(Weather.data.high)
-                                + "   L " + Weather.degrees(Weather.data.low) : ""
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontBase
-                    }
+                    text: Weather.hasData ? "Feels " + Weather.degrees(Weather.data.feels) : ""
+                    color: Theme.textDim
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontBase
                 }
+                Text {
+                    anchors.right: parent.right
+                    text: Weather.hasData
+                          ? "H " + Weather.degrees(Weather.data.high)
+                            + "   L " + Weather.degrees(Weather.data.low) : ""
+                    color: Theme.textDim
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontBase
+                }
+            }
 
-                // next hours
-                Row {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
+            // next hours
+            Row {
+                anchors.bottom: parent.bottom
+                width: parent.width
 
-                    Repeater {
-                        model: Weather.hasData ? Weather.data.hours : []
+                Repeater {
+                    model: Weather.hasData ? Weather.data.hours : []
 
-                        Column {
-                            required property var modelData
-                            width: isl.cellW * 7 / 5
-                            spacing: 3
+                    Column {
+                        required property var modelData
+                        width: isl.colW / 5
+                        spacing: 3
 
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: parent.modelData.label
-                                color: Theme.textFaint
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSmall
-                            }
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: Icons.weather(parent.modelData.code, parent.modelData.isDay)
-                                color: Theme.textDim
-                                font.family: Theme.mono
-                                font.pixelSize: Theme.iconSize
-                            }
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: Weather.degrees(parent.modelData.temp)
-                                color: Theme.text
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontBase
-                            }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: parent.modelData.label
+                            color: Theme.textFaint
+                            font.family: Theme.font
+                            font.pixelSize: Theme.fontSmall
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Icons.weather(parent.modelData.code, parent.modelData.isDay)
+                            color: Theme.textDim
+                            font.family: Theme.mono
+                            font.pixelSize: Theme.iconSize
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Weather.degrees(parent.modelData.temp)
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: Theme.fontBase
                         }
                     }
                 }

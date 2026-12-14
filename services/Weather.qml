@@ -4,8 +4,9 @@ import Quickshell.Io
 import QtQuick
 import qs.core
 
-// Weather from Open-Meteo (free, no key). One request per refresh interval,
-// result cached on disk so a restart does not hit the network again.
+// Weather from Open-Meteo (free, no key) for the place Location resolved.
+// One request per refresh interval, cached on disk so a restart does not hit
+// the network again. Only rounded coordinates leave the machine.
 Singleton {
     id: root
 
@@ -15,8 +16,15 @@ Singleton {
     property bool failed: false      // last request failed (data may still be shown)
 
     readonly property bool hasData: data !== null
-    readonly property string cacheKey:
-        Config.weatherLatitude + "," + Config.weatherLongitude + "," + Config.weatherUnits
+    readonly property string cacheKey: Location.key + "," + Config.weatherUnits
+
+    // what to show instead of a forecast, "" when there is one
+    readonly property string placeholder: {
+        if (hasData) return ""
+        if (Location.status === "unavailable") return Location.message
+        if (Location.status === "locating") return "Locating…"
+        return failed ? "Weather unavailable" : "Loading weather…"
+    }
 
     property var _xhr: null
 
@@ -95,12 +103,12 @@ Singleton {
     }
 
     function refresh() {
-        if (loading) return
+        if (loading || !Location.ready) return
         loading = true
 
         const url = "https://api.open-meteo.com/v1/forecast"
-            + "?latitude=" + Config.weatherLatitude
-            + "&longitude=" + Config.weatherLongitude
+            + "?latitude=" + Location.latitude
+            + "&longitude=" + Location.longitude
             + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
             + "&hourly=temperature_2m,weather_code,is_day"
             + "&daily=temperature_2m_max,temperature_2m_min"
@@ -108,6 +116,7 @@ Singleton {
             + "&temperature_unit=" + (Config.weatherUnits === "imperial" ? "fahrenheit" : "celsius")
 
         const xhr = new XMLHttpRequest()
+        const forKey = cacheKey
         _xhr = xhr
 
         xhr.onreadystatechange = () => {
@@ -123,7 +132,7 @@ Singleton {
                     root.updatedAt = Date.now()
                     root.failed = false
                     cache.setText(JSON.stringify({
-                        key: root.cacheKey,
+                        key: forKey,
                         updatedAt: root.updatedAt,
                         data: root.data
                     }))
@@ -141,6 +150,7 @@ Singleton {
     }
 
     function restore(text) {
+        if (!Location.ready) return
         try {
             const c = JSON.parse(text)
             if (c.key !== cacheKey || !c.data) {
@@ -156,6 +166,27 @@ Singleton {
         }
     }
 
+    function abortRequest() {
+        const x = _xhr
+        _xhr = null
+        watchdog.stop()
+        loading = false
+        if (x) x.abort()
+    }
+
+    // A new location invalidates everything shown so far.
+    Connections {
+        target: Location
+        function onKeyChanged() {
+            root.abortRequest()
+            root.data = null
+            root.updatedAt = 0
+            root.failed = false
+            if (Location.ready)
+                cache.reload()
+        }
+    }
+
     FileView {
         id: cache
         path: Quickshell.cachePath("weather.json")
@@ -167,7 +198,7 @@ Singleton {
     Timer {
         interval: (root.failed ? Config.weatherRetryMinutes : Config.weatherRefreshMinutes) * 60000
         repeat: true
-        running: true
+        running: Location.ready
         onTriggered: root.refresh()
     }
 
@@ -176,12 +207,7 @@ Singleton {
         id: watchdog
         interval: 20000
         onTriggered: {
-            if (root._xhr) {
-                const x = root._xhr
-                root._xhr = null
-                x.abort()
-            }
-            root.loading = false
+            root.abortRequest()
             root.failed = true
         }
     }

@@ -11,7 +11,7 @@ Singleton {
     readonly property color text: "#ffffff"
     readonly property color textDim: "#8a8a8a"
     readonly property color textFaint: "#4d4d4d"
-    readonly property color accent: "#7DD3FC"     // used sparingly: DND switch
+    readonly property color accent: "#7DD3FC"     // state only: playing, unread, DND, progress
     readonly property color danger: "#f87171"
     readonly property color border: Qt.rgba(1, 1, 1, 0.08)
     readonly property color borderStrong: Qt.rgba(1, 1, 1, 0.16)
@@ -36,8 +36,17 @@ Singleton {
     readonly property int borderWidth: 1
     readonly property int iconSize: 16
 
-    // --- motion ---
-    readonly property int durFast: 120
-    readonly property int durBase: 200
-    readonly property int durSlow: 320
+    // --- motion (all durations scale with Config.animationSpeed) ---
+    readonly property real speed: Math.max(0.25, Config.animationSpeed)
+    readonly property int durFast: Math.round(120 / speed)
+    readonly property int durBase: Math.round(200 / speed)
+    readonly property int durOpen: Math.round(440 / speed)     // island opening
+    readonly property int durClose: Math.round(240 / speed)    // closing is quicker
+    readonly property real revealStart: 0.16     // island progress at which content starts to appear
+    readonly property real revealStep: 0.10      // extra delay per content group
+    readonly property real revealSpan: 0.40      // progress range one group takes to fade in
+
+    // cubic-bezier curves: [x1, y1, x2, y2, 1, 1]
+    readonly property var easeOut: [0.16, 1, 0.3, 1, 1, 1]       // fast start, long settle, no overshoot
+    readonly property var easeIn: [0.7, 0, 0.84, 0, 1, 1]
 }

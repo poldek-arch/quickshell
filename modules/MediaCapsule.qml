@@ -36,7 +36,7 @@ Capsule {
             id: bars
             anchors.verticalCenter: parent.verticalCenter
             running: Media.playing
-            color: Media.playing ? Theme.text : Theme.textDim
+            color: Media.playing ? Theme.accent : Theme.textDim
         }
 
         Row {

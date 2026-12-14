@@ -4,8 +4,8 @@ import qs.core
 import qs.services
 import qs.components
 
-// Transient banner for a new notification. Same island, smaller: it is the
-// notification island's preview, not a separate surface type.
+// Transient banner for a new notification. It grows out of the bell like the
+// notification island does, and a click opens the full list.
 Island {
     id: isl
 
@@ -15,64 +15,61 @@ Island {
     islandWidth: 340
     islandHeight: 68
 
-    ClippingRectangle {
-        x: Theme.islandPad
-        y: 20
-        width: 28
-        height: 28
-        radius: 7
-        color: Theme.raised
+    Reveal {
+        anchors.fill: parent
+        progress: isl.progress
 
-        Text {
-            anchors.centerIn: parent
-            visible: Notifs.toast.icon === ""
-            text: Notifs.toast.app ? Notifs.toast.app.charAt(0).toUpperCase() : "?"
-            color: Theme.textDim
-            font.family: Theme.font
-            font.pixelSize: Theme.fontBase
-            font.weight: Font.Medium
-        }
-        Image {
-            anchors.fill: parent
-            visible: Notifs.toast.icon !== ""
-            source: Notifs.toast.icon
-            sourceSize: Qt.size(56, 56)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
-    }
+        ClippingRectangle {
+            x: Theme.islandPad
+            y: 20
+            width: 28
+            height: 28
+            radius: 7
+            color: Theme.raised
 
-    Column {
-        x: Theme.islandPad + 28 + 12
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - x - Theme.islandPad
-        spacing: 2
+            Text {
+                anchors.centerIn: parent
+                visible: Notifs.toast.icon === ""
+                text: Notifs.toast.app ? Notifs.toast.app.charAt(0).toUpperCase() : "?"
+                color: Theme.textDim
+                font.family: Theme.font
+                font.pixelSize: Theme.fontBase
+                font.weight: Font.Medium
+            }
+            Image {
+                anchors.fill: parent
+                visible: Notifs.toast.icon !== ""
+                source: Notifs.toast.icon
+                sourceSize: Qt.size(56, 56)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
+        }
 
-        Text {
-            width: parent.width
-            text: Notifs.toast.app
-            color: Theme.textDim
-            elide: Text.ElideRight
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSmall
-        }
-        Text {
-            width: parent.width
-            text: Notifs.toast.summary
-            color: Theme.text
-            elide: Text.ElideRight
-            font.family: Theme.font
-            font.pixelSize: Theme.fontBase
-            font.weight: Font.Medium
-        }
-        Text {
-            width: parent.width
-            visible: text !== ""
-            text: Notifs.toast.body
-            color: Theme.textDim
-            elide: Text.ElideRight
-            font.family: Theme.font
-            font.pixelSize: 12
+        Column {
+            x: Theme.islandPad + 28 + 12
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - Theme.islandPad
+            spacing: 2
+
+            FadeText {
+                width: parent.width
+                source: Notifs.toast.app
+                color: Theme.textDim
+                font.pixelSize: Theme.fontSmall
+            }
+            FadeText {
+                width: parent.width
+                source: Notifs.toast.summary
+                font.weight: Font.Medium
+            }
+            FadeText {
+                width: parent.width
+                visible: source !== ""
+                source: Notifs.toast.body
+                color: Theme.textDim
+                font.pixelSize: 12
+            }
         }
     }
 

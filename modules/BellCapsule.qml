@@ -32,7 +32,7 @@ Capsule {
             anchors.verticalCenter: parent.verticalCenter
             visible: Notifs.count > 0
             text: Notifs.count
-            color: Theme.text
+            color: Theme.accent
             font.family: Theme.mono
             font.pixelSize: 12
         }
