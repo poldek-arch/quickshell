@@ -12,7 +12,7 @@ Singleton {
     // location -> IP lookup (only when ipFallback is true).
     readonly property string locationSource: "geoclue"
 
-    readonly property string manualCity: ""             // e.g. "Berlin" (only the name is sent, to Open-Meteo geocoding)
+    readonly property string manualCity: "Nowa Sarzyna"             // e.g. "Berlin" (only the name is sent, to Open-Meteo geocoding)
     readonly property var manualLatitude: null          // e.g. 52.52  (takes priority over manualCity)
     readonly property var manualLongitude: null         // e.g. 13.405
     readonly property string manualName: ""             // optional label shown above the weather
